@@ -1,0 +1,4 @@
+interface:
+  display_name: "日本語UI仕上げ"
+  short_description: "実際の画面を確認し、内容と機能を保って日本語サイトを仕上げる"
+  default_prompt: "$japanese-ui-polish でこの画面を、ブランド・料金・実績・機能を保ちながら仕上げて。"
