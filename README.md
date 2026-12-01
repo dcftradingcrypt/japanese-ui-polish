@@ -88,7 +88,7 @@ T3のスレッドで使用しているAIに合わせて `codex` または `claud
 py install.py both --project "C:\path\to\project"
 ```
 
-この場合は指定フォルダ内の `.agents/skills/` と `.claude/skills/` へ配置します。T3本体の設定や、既存の `AGENTS.md` / `CLAUDE.md` は書き換えません。T3や各AIの版・設定によって一覧への反映方法が異なる場合は、インストーラが表示した `SKILL.md` のパスをAIへ渡して読み込ませてください。
+この場合は指定フォルダ内の `.agents/skills/` と `.claude/skills/` へ配置します。T3本体の設定や、既存の `AGENTS.md` / `CLAUDE.md` は書き換えません。T3や各AIの版・設定によって一覧への反映方法が異なる場合は、インストーラが表示したフォルダ内の `SKILL.md` のパスをAIへ渡して読み込ませてください。
 
 公式の配置仕様：[Codex](https://learn.chatgpt.com/docs/build-skills) / [Claude Code](https://code.claude.com/docs/en/skills)。
 
