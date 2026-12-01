@@ -1,6 +1,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,7 +30,8 @@ def report():
 
 
 class CompareTests(unittest.TestCase):
-    def run_compare(self, before=None, after=None, protect=None, invalid_json=False):
+    def run_compare(self, before=None, after=None, protect=None, invalid_json=False,
+                    io_encoding=None, json_output=True):
         before = report() if before is None else before
         after = copy.deepcopy(before) if after is None else after
         with tempfile.TemporaryDirectory() as directory:
@@ -37,7 +39,9 @@ class CompareTests(unittest.TestCase):
             paths = [folder / 'before.json', folder / 'after.json']
             paths[0].write_text(json.dumps(before, ensure_ascii=False), encoding='utf-8')
             paths[1].write_text('{' if invalid_json else json.dumps(after, ensure_ascii=False), encoding='utf-8')
-            args = [sys.executable, str(SCRIPT), *(str(path) for path in paths), '--json']
+            args = [sys.executable, str(SCRIPT), *(str(path) for path in paths)]
+            if json_output:
+                args.append('--json')
             if protect is not None:
                 protected_file = folder / 'protect.json'
                 protected_file.write_text(json.dumps(protect, ensure_ascii=False), encoding='utf-8')
@@ -45,10 +49,14 @@ class CompareTests(unittest.TestCase):
                 args += ['--protect', str(protected_file)]
             inputs_before = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
             script_before = hashlib.sha256(SCRIPT.read_bytes()).hexdigest()
-            run = subprocess.run(args, text=True, capture_output=True, timeout=10)
+            environment = os.environ.copy()
+            if io_encoding is not None:
+                environment['PYTHONIOENCODING'] = io_encoding
+            run = subprocess.run(args, text=True, encoding='utf-8', capture_output=True,
+                                 timeout=10, env=environment)
             self.assertEqual(inputs_before, {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in paths})
             self.assertEqual(script_before, hashlib.sha256(SCRIPT.read_bytes()).hexdigest())
-            return run, json.loads(run.stdout) if run.stdout else None
+            return run, json.loads(run.stdout) if json_output and run.stdout else None
 
     def test_protected_facts_preserved_during_copy_and_form_reordering(self):
         before = report()
@@ -170,6 +178,30 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(run.returncode, 2)
         self.assertIsNone(result)
         self.assertNotIn('Traceback', run.stderr)
+
+    def test_json_and_text_output_are_utf8_under_non_utf8_environment(self):
+        for codec in ('ascii', 'cp1252'):
+            for json_output in (True, False):
+                with self.subTest(codec=codec, json_output=json_output):
+                    run, result = self.run_compare(protect=['ふじた工房'], io_encoding=codec,
+                                                   json_output=json_output)
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertNotIn('UnicodeEncodeError', run.stderr)
+                    if json_output:
+                        self.assertEqual(result['protected_text']['retained'], ['ふじた工房'])
+                    else:
+                        self.assertIn('保護文字列', run.stdout)
+                        self.assertIn('残存 1', run.stdout)
+
+    def test_cli_errors_are_utf8_under_non_utf8_environment(self):
+        for codec in ('ascii', 'cp1252'):
+            with self.subTest(codec=codec):
+                run, result = self.run_compare(protect=[''], io_encoding=codec)
+                self.assertEqual(run.returncode, 2)
+                self.assertIsNone(result)
+                self.assertIn('空でない文字列', run.stderr)
+                self.assertNotIn('UnicodeEncodeError', run.stderr)
+                self.assertNotIn('Traceback', run.stderr)
 
 
 if __name__ == '__main__':

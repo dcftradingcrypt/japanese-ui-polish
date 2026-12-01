@@ -226,7 +226,7 @@ class BrowserTests(unittest.TestCase):
             run = subprocess.run([
                 sys.executable, str(COMPARE), str(old_path), str(new_path),
                 "--protect", str(protected_path), "--json",
-            ], text=True, capture_output=True, timeout=10)
+            ], text=True, encoding="utf-8", capture_output=True, timeout=10)
         self.assertEqual(run.returncode, 0, run.stderr)
         comparison = json.loads(run.stdout)
         self.assertEqual(comparison["protected_text"]["missing"], ["3,980円（税込）"])

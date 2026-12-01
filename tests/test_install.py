@@ -3,7 +3,11 @@
 from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
 import io
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -49,6 +53,51 @@ class InstallTests(unittest.TestCase):
             link.symlink_to(target, target_is_directory=directory)
         except (OSError, NotImplementedError) as exc:
             self.skipTest(f"symlinks are unavailable: {exc}")
+
+    def run_cli_with_legacy_encoding(self, project):
+        repository = self.root / "cli-repository"
+        repository.mkdir()
+        shutil.copyfile(installer.__file__, repository / "install.py")
+        shutil.copytree(
+            self.source, repository / "skills" / installer.SKILL_NAME
+        )
+        environment = os.environ.copy()
+        environment["PYTHONIOENCODING"] = "cp1252"
+        return subprocess.run(
+            [
+                sys.executable, str(repository / "install.py"), "both",
+                "--project", str(project),
+            ],
+            env=environment,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_cli_unicode_project_path_uses_utf8_with_legacy_stdout(self):
+        project = self.root / "日本語プロジェクト_😀"
+        project.mkdir()
+        result = self.run_cli_with_legacy_encoding(project)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
+        self.assertEqual(result.stderr, b"")
+        output = result.stdout.decode("utf-8")
+        self.assertEqual(output.count("Installed:"), 2)
+        self.assertIn(str(project), output)
+        for engine in installer.ENGINES:
+            self.assertTrue(
+                installer.same_tree(self.source, self.destination(engine, project))
+            )
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_cli_unicode_error_path_uses_utf8_with_legacy_stderr(self):
+        missing = self.root / "存在しないプロジェクト_😀"
+        result = self.run_cli_with_legacy_encoding(missing)
+        self.assertEqual(result.returncode, 1)
+        error = result.stderr.decode("utf-8")
+        self.assertIn("does not exist", error)
+        self.assertIn(str(missing), error)
+        self.assertNotIn("UnicodeEncodeError", error)
+        self.assertFalse(missing.exists())
+        self.assertEqual(list(self.home.iterdir()), [])
 
     def test_user_install_copies_entire_skill(self):
         status, out, err = self.run_install("codex")

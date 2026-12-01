@@ -6,6 +6,7 @@ Usage: python compare-snapshots.py before.json after.json [--protect words.json]
 words.json is an array of literal strings to retain, as they appear in snapshot.text.
 Exit 0 means a comparison was produced, not that the UI or its interactions passed.
 Exit 2 means invalid input or snapshots from different routes/viewports/schemas.
+CLI output and errors are UTF-8, including when redirected on Windows.
 """
 
 import argparse
@@ -14,6 +15,7 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 
 
 INPUT_SCHEMA = "japanese-ui-polish/1"
@@ -239,6 +241,9 @@ def format_text(result):
 
 
 def main():
+    # Keep redirected JSON and Japanese diagnostics independent of the OS code page.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("before", help="修正前のinspect-page.js出力JSON")
     parser.add_argument("after", help="同じページ・同じ画面幅/高さで取得した修正後JSON")
