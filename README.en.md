@@ -4,7 +4,21 @@ An evidence-led Japanese UI polishing skill for **Codex and Claude Code**. It he
 
 [日本語](README.md) · [Skill](skills/japanese-ui-polish/SKILL.md) · [Checks](https://github.com/dcftradingcrypt/japanese-ui-polish/actions/workflows/checks.yml)
 
-## Install
+## Easiest: ask your coding agent
+
+Open the project you want to improve in T3 or your coding agent, then paste:
+
+```text
+Follow this guide to install Japanese UI Polish in the project currently open, then inspect, improve, and verify its UI:
+https://github.com/dcftradingcrypt/japanese-ui-polish/blob/main/AI_START.md
+Preserve the brand, prices, claims, and functionality. Check desktop and mobile.
+```
+
+The [agent guide](AI_START.md) covers fetching the files, choosing the installation target, and explicitly reading the installed skill so work can continue in the same conversation. The agent needs file-editing and command-execution access. Installation defaults to the current project; ask for a user-wide installation if that is what you want. You can also request installation only or diagnosis only.
+
+Once installed, ask the agent to use Japanese UI Polish on the current page. Add a page path or development URL when the target is ambiguous.
+
+## Manual installation
 
 Python 3.10+ is required. No package installation is needed for normal use.
 
